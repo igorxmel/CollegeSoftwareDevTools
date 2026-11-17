@@ -1,0 +1,8 @@
+[
+  { "id": 1, "title": "Urban Classic",  "category": "Casual",     "price": 6490, "inStock": true },
+  { "id": 2, "title": "Night Runner",   "category": "Running",    "price": 8900, "inStock": true },
+  { "id": 3, "title": "Fresh Mint",     "category": "Running",    "price": 7250, "inStock": true },
+  { "id": 4, "title": "Pink Statement", "category": "Casual",     "price": 9700, "inStock": true },
+  { "id": 5, "title": "Desert Walk",    "category": "Casual",     "price": 8150, "inStock": false },
+  { "id": 6, "title": "Court Blue",     "category": "Basketball", "price": 7990, "inStock": true }
+]

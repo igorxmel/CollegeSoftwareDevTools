@@ -29,3 +29,6 @@ desktop.ini
 *.tmp
 *.log
 ~$*
+
+# Maven build output
+target/
