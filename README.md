@@ -116,3 +116,6 @@
 
 - [Task 28. Статический анализ кода](Task%2028th%20Static%20Code%20Analysis)
   Сравнение двух версий Java-кода по результатам Checkstyle и проверка исправлений.
+
+- [Task 29. Автоматизация сборки Java-проекта](Task%2029th%20Java%20Build%20Automation)
+  Maven, JUnit 5 и три прогона GitHub Actions.
