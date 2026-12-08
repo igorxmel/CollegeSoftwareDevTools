@@ -12,7 +12,11 @@ $report = [IO.Path]::GetTempFileName()
 try {
     foreach ($version in 'before', 'after') {
         Clear-Content -LiteralPath $report
-        java -jar $jar -c checkstyle.xml -f xml -o $report "$version/src/main/java" 2>$null
+        & {
+            $ErrorActionPreference = 'Continue'
+            $PSNativeCommandUseErrorActionPreference = $false
+            java -jar $jar -c checkstyle.xml -f xml -o $report "$version/src/main/java" 2>$null
+        }
         $code = $LASTEXITCODE
         [xml]$audit = Get-Content -LiteralPath $report -Raw -Encoding UTF8
         if ($audit.DocumentElement.LocalName -ne 'checkstyle') {
