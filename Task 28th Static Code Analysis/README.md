@@ -4,21 +4,34 @@
 
 ## Проверка
 
-Нужны JDK 17 или новее и [Checkstyle 10.26.1](https://github.com/checkstyle/checkstyle/releases/tag/checkstyle-10.26.1). В PowerShell из папки `Solution` укажи путь к скачанному JAR и запусти блок целиком. Первые команды настраивают UTF-8 для Windows PowerShell и вывода Java.
+Нужны JDK 17 или новее и [Checkstyle 10.26.1](https://github.com/checkstyle/checkstyle/releases/tag/checkstyle-10.26.1). В PowerShell из папки `Solution` укажи путь к скачанному JAR и запусти блок целиком. Checkstyle сохраняет результаты в XML, а PowerShell читает их как UTF-8. Настройки кодовой страницы менять не нужно.
 
 ~~~powershell
 $jar = 'C:\Downloads\checkstyle-10.26.1-all.jar'
-chcp.com 65001 | Out-Null
-[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-$utf8 = @(
-    '-Dfile.encoding=UTF-8',
-    '-Dstdout.encoding=UTF-8',
-    '-Dstderr.encoding=UTF-8',
-    '-Dsun.stdout.encoding=UTF-8',
-    '-Dsun.stderr.encoding=UTF-8'
-)
-java @utf8 -jar $jar -c checkstyle.xml before/src/main/java
-java @utf8 -jar $jar -c checkstyle.xml after/src/main/java
+$report = [IO.Path]::GetTempFileName()
+try {
+    foreach ($version in 'before', 'after') {
+        Clear-Content -LiteralPath $report
+        java -jar $jar -c checkstyle.xml -f xml -o $report "$version/src/main/java" 2>$null
+        $code = $LASTEXITCODE
+        [xml]$audit = Get-Content -LiteralPath $report -Raw -Encoding UTF8
+        if ($audit.DocumentElement.LocalName -ne 'checkstyle') {
+            throw "Checkstyle did not produce an XML report (exit $code)."
+        }
+
+        $findings = @($audit.SelectNodes('/checkstyle/file/error'))
+        if ($code -ne [Math]::Min($findings.Count, 255)) {
+            throw "Unexpected Checkstyle exit code: $code."
+        }
+        foreach ($finding in $findings) {
+            $file = [IO.Path]::GetFileName($finding.ParentNode.GetAttribute('name'))
+            '{0}:{1}:{2}  {3}' -f $file, $finding.line, $finding.column, $finding.message
+        }
+        '{0}: {1}' -f $version, $findings.Count
+    }
+} finally {
+    Remove-Item -LiteralPath $report
+}
 ~~~
 
 В первом запуске шесть замечаний, во втором ни одного. Для запуска исправленной программы:
