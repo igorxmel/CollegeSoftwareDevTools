@@ -4,12 +4,21 @@
 
 ## Проверка
 
-Нужны JDK 17 или новее и [Checkstyle 10.26.1](https://github.com/checkstyle/checkstyle/releases/tag/checkstyle-10.26.1). В PowerShell из папки `Solution` укажи путь к скачанному JAR и запусти проверки.
+Нужны JDK 17 или новее и [Checkstyle 10.26.1](https://github.com/checkstyle/checkstyle/releases/tag/checkstyle-10.26.1). В PowerShell из папки `Solution` укажи путь к скачанному JAR и запусти блок целиком. Первые команды настраивают UTF-8 для Windows PowerShell и вывода Java.
 
 ~~~powershell
 $jar = 'C:\Downloads\checkstyle-10.26.1-all.jar'
-java -jar $jar -c checkstyle.xml before/src/main/java
-java -jar $jar -c checkstyle.xml after/src/main/java
+chcp.com 65001 | Out-Null
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$utf8 = @(
+    '-Dfile.encoding=UTF-8',
+    '-Dstdout.encoding=UTF-8',
+    '-Dstderr.encoding=UTF-8',
+    '-Dsun.stdout.encoding=UTF-8',
+    '-Dsun.stderr.encoding=UTF-8'
+)
+java @utf8 -jar $jar -c checkstyle.xml before/src/main/java
+java @utf8 -jar $jar -c checkstyle.xml after/src/main/java
 ~~~
 
 В первом запуске шесть замечаний, во втором ни одного. Для запуска исправленной программы:
