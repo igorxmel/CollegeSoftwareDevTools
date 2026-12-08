@@ -4,23 +4,33 @@
 
 ## Проверка
 
-Нужны JDK 17 или новее и [Checkstyle 10.26.1](https://github.com/checkstyle/checkstyle/releases/tag/checkstyle-10.26.1). В PowerShell из папки `Solution` укажи путь к скачанному JAR и запусти блок целиком. Checkstyle сохраняет результаты в XML, а PowerShell читает их как UTF-8. Настройки кодовой страницы менять не нужно.
+Нужны JDK 17 или новее и [Checkstyle 10.26.1](https://github.com/checkstyle/checkstyle/releases/tag/checkstyle-10.26.1). В PowerShell из папки `Solution` запусти блок целиком. Если путь в переменной $jar пустой или неправильный, PowerShell попросит ввести путь к скачанному JAR. Checkstyle сохраняет результаты в XML, а PowerShell читает их как UTF-8. Настройки кодовой страницы менять не нужно.
 
 ~~~powershell
-$jar = 'C:\Downloads\checkstyle-10.26.1-all.jar'
+if (!(Test-Path -LiteralPath '.\checkstyle.xml' -PathType Leaf)) {
+    throw 'Open the Solution folder for Task 28 first.'
+}
+$jar = Get-Variable -Name jar -ValueOnly -ErrorAction SilentlyContinue
+if (!$jar -or !(Test-Path -LiteralPath $jar -PathType Leaf)) {
+    $jar = (Read-Host 'Enter the full path to checkstyle-10.26.1-all.jar').Trim().Trim('"')
+}
+if (!$jar -or !(Test-Path -LiteralPath $jar -PathType Leaf)) {
+    throw "Checkstyle JAR not found: $jar"
+}
+$jar = (Resolve-Path -LiteralPath $jar).Path
 $report = [IO.Path]::GetTempFileName()
 try {
     foreach ($version in 'before', 'after') {
         Clear-Content -LiteralPath $report
-        & {
+        $diagnostics = & {
             $ErrorActionPreference = 'Continue'
             $PSNativeCommandUseErrorActionPreference = $false
-            java -jar $jar -c checkstyle.xml -f xml -o $report "$version/src/main/java" 2>$null
+            java -jar $jar -c checkstyle.xml -f xml -o $report "$version/src/main/java" 2>&1
         }
         $code = $LASTEXITCODE
         [xml]$audit = Get-Content -LiteralPath $report -Raw -Encoding UTF8
         if ($audit.DocumentElement.LocalName -ne 'checkstyle') {
-            throw "Checkstyle did not produce an XML report (exit $code)."
+            throw "Checkstyle failed (exit $code): $($diagnostics -join [Environment]::NewLine)"
         }
 
         $findings = @($audit.SelectNodes('/checkstyle/file/error'))
